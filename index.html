@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>覆面文庫 〜タイトルを隠した商業小説まとめ〜</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f5f7;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #ffffff;
+      min-height: 100vh;
+      border-left: 1px solid #e5e7eb;
+      border-right: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 14px 16px;
+      border-bottom: 2px solid #111827;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn-shuffle {
+      border: 1px solid #111827;
+      background: #111827;
+      color: #ffffff;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-shuffle:hover {
+      background: #374151;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 16px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+    .chip {
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .row {
+      padding: 14px 16px;
+      border-bottom: 1px solid #e5e7eb;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .row:hover {
+      background: #f8fafc;
+    }
+    /* 1段目：番号 ＋ タイトル */
+    .row-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .num {
+      display: inline-block;
+      min-width: 34px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #f3f4f6;
+      color: #4b5563;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      margin: 0;
+      line-height: 1.45;
+    }
+    .row:hover .title {
+      text-decoration: underline;
+    }
+    /* 2段目：あらすじ */
+    .synopsis {
+      font-size: 0.85rem;
+      color: #374151;
+      margin: 0 0 8px 44px;
+      line-height: 1.55;
+    }
+    /* 3段目：タグ */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-left: 44px;
+    }
+    .tag {
+      font-size: 0.72rem;
+      color: #4b5563;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      padding: 1px 7px;
+      border-radius: 3px;
+    }
+
+    /* フッター（規約表記・プライバシーポリシー導線） */
+    footer {
+      padding: 20px 16px;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      font-size: 0.75rem;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+    .footer-links {
+      margin-top: 8px;
+      display: flex;
+      gap: 14px;
+    }
+    .footer-link {
+      color: #374151;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.75rem;
+    }
+
+    /* モーダル（共通） */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-top {
+      display: flex;
+      justify-content: flex-end;
+      /* justify-content: space-between; */
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #111827;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .close-btn {
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: #111827;
+    }
+    .modal-synopsis {
+      font-size: 0.88rem;
+      color: #374151;
+      margin: 0 0 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed #d1d5db;
+    }
+    .reveal-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 14px;
+    }
+    .reveal-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .real-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 4px;
+    }
+    .real-meta {
+      font-size: 0.83rem;
+      color: #475569;
+      margin: 0 0 14px;
+    }
+    .primary-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .btn-link {
+      display: inline-block;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .btn-amazon {
+      background: #111827;
+      color: #ffffff;
+      flex: 1;
+      min-width: 160px;
+    }
+    .btn-amazon:hover {
+      background: #374151;
+    }
+    .btn-rakuten {
+      background: #bf0000;
+      color: #ffffff;
+      flex: 1;
+      min-width: 160px;
+    }
+    .btn-rakuten:hover {
+      background: #990000;
+    }
+    .pr-note {
+      font-size: 0.7rem;
+      color: #9ca3af;
+      margin-top: 8px;
+      text-align: right;
+    }
+    .policy-body {
+      font-size: 0.84rem;
+      color: #374151;
+      line-height: 1.7;
+    }
+    .policy-body h3 {
+      font-size: 0.92rem;
+      margin: 14px 0 4px;
+      color: #111827;
+    }
+    .error-msg {
+      padding: 24px 16px;
+      font-size: 0.88rem;
+      color: #b91c1c;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 520px) {
+      .synopsis, .tags { margin-left: 0; white-space: pre-line;}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>覆面文庫</h1>
+        <span class="sub">タイトルを隠した商業小説まとめ</span>
+      </div>
+      <div class="controls">
+        <button class="btn-shuffle" id="shuffleBtn">シャッフル</button>
+      </div>
+    </header>
+    <div class="filters" id="filters"></div>
+    <div class="list" id="list"></div>
+    <footer>
+      <div>Amazonのアソシエイトとして、覆面文庫は適格販売により収入を得ています。</div>
+      <div class="footer-links">
+        <button class="footer-link" id="openPolicyBtn">プライバシーポリシー・運営者情報</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- クリックモーダル -->
+  <div class="backdrop" id="backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-top">
+        <button class="close-btn" id="closeBtn">閉じる</button>
+      </div>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <p class="modal-synopsis" id="modalSynopsis"></p>
+      <div class="reveal-box">
+        <div class="reveal-label">本来の作品タイトル・著者</div>
+        <div class="real-title" id="realTitle"></div>
+        <div class="real-meta" id="realMeta"></div>
+        <div class="primary-links">
+          <a class="btn-link btn-amazon" id="amazonLink" href="#" target="_blank" rel="noopener sponsored">Amazonで読む・買う</a>
+          <a class="btn-link btn-rakuten" id="rakutenLink" href="#" target="_blank" rel="noopener sponsored">楽天ブックスで見る</a>
+        </div>
+        <div class="pr-note">※商品リンクにはアフィリエイト広告が含まれます</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- プライバシーポリシーモーダル -->
+  <div class="backdrop" id="policyBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-top">
+        <span class="badge">プライバシーポリシー・免責事項</span>
+        <button class="close-btn" id="closePolicyBtn">閉じる</button>
+      </div>
+      <div class="policy-body">
+        <h3>広告・アフィリエイトプログラムについて</h3>
+        <p>当サイト「覆面文庫」は、Amazon.co.jpを宣伝しリンクすることによってサイトが紹介料を獲得できる手段を提供することを目的に設定されたアフィリエイトプログラムである、Amazonアソシエイト・プログラムの参加者です。また、楽天アフィリエイト等の各種アフィリエイトプログラムを利用しています。</p>
+        <h3>書籍情報およびリンクについて</h3>
+        <p>当サイトに掲載されている紹介タイトルおよびあらすじは、作品の魅力を伝えるために独自に再構成したものです。本来の書名・著者・出版社・在庫状況や価格等の最新情報は、各リンク先（Amazon・楽天ブックス）にてご確認ください。</p>
+        <h3>免責事項</h3>
+        <p>当サイトからリンクやバナーなどによって他のサイトに移動された場合、移動先サイトで提供される情報、サービス等について一切の責任を負いません。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // アフィリエイト設定（ID取得後にここを書き換えるだけで全件反映）
+    // ==========================================
+    const AFFILIATE_CONFIG = {
+      amazonTag: "", // 例: "fukumenbunko-22"
+      rakutenId: ""  // 例: "1234abcd.5678efgh.9012ijkl.3456mnop"
+    };
+
+    // Amazonリンク生成（書名＋著者の確実な検索リンク＋アソシエイトタグ付与）
+    function buildAmazonUrl(book) {
+      const query = `${book.realTitle} ${book.author}`.trim();
+      const searchTag = AFFILIATE_CONFIG.amazonTag
+        ? `&tag=${encodeURIComponent(AFFILIATE_CONFIG.amazonTag)}`
+        : "";
+      return `https://www.amazon.co.jp/s?k=${encodeURIComponent(query)}&i=stripbooks${searchTag}`;
+    }
+
+    // 楽天ブックスリンク生成（書名＋著者の確実な検索リンク＋ID設定時はアフィリエイトリンク化）
+    function buildRakutenUrl(book) {
+      const query = `${book.realTitle} ${book.author}`.trim();
+      const targetUrl = `https://books.rakuten.co.jp/search?sitem=${encodeURIComponent(query)}`;
+      if (AFFILIATE_CONFIG.rakutenId) {
+        return `https://hb.afl.rakuten.co.jp/hgc/${encodeURIComponent(AFFILIATE_CONFIG.rakutenId)}/?pc=${encodeURIComponent(targetUrl)}`;
+      }
+      return targetUrl;
+    }
+
+    let allBooks = [];
+    let currentBooks = [];
+    let activeTag = "すべて";
+
+    const listEl = document.getElementById("list");
+    const filtersEl = document.getElementById("filters");
+    const backdropEl = document.getElementById("backdrop");
+    const policyBackdropEl = document.getElementById("policyBackdrop");
+
+    async function init() {
+      try {
+        const res = await fetch("./books.json");
+        if (!res.ok) throw new Error("Failed to load books.json");
+        allBooks = await res.json();
+        currentBooks = [...allBooks];
+        renderFilters();
+        renderList();
+      } catch (err) {
+        listEl.innerHTML = `
+          <div class="error-msg">
+            <strong>books.json の読み込みに失敗しました。</strong><br>
+            VS Code の「Live Server（Go Live）」などローカルサーバー経由で開いてください。
+          </div>
+        `;
+      }
+    }
+
+    function renderFilters() {
+      const tagSet = new Set(["すべて"]);
+      allBooks.forEach(b => b.tags.forEach(t => tagSet.add(t)));
+      filtersEl.innerHTML = "";
+      tagSet.forEach(tag => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (tag === activeTag ? " active" : "");
+        btn.textContent = tag;
+        btn.onclick = () => {
+          activeTag = tag;
+          renderFilters();
+          renderList();
+        };
+        filtersEl.appendChild(btn);
+      });
+    }
+
+    function renderList() {
+      const filtered = activeTag === "すべて"
+        ? currentBooks
+        : currentBooks.filter(b => b.tags.includes(activeTag));
+
+      listEl.innerHTML = "";
+      filtered.forEach((item, idx) => {
+        const row = document.createElement("article");
+        row.className = "row";
+        row.innerHTML = `
+          <div class="row-head">
+            <span class="num">#${idx + 1}</span>
+            <h2 class="title">${item.narouTitle}</h2>
+          </div>
+          <p class="synopsis">${item.synopsis}</p>
+          <div class="tags">
+            ${item.tags.map(t => `<span class="tag">${t}</span>`).join("")}
+          </div>
+        `;
+        row.onclick = () => openModal(item);
+        listEl.appendChild(row);
+      });
+    }
+
+    function openModal(item) {
+      document.getElementById("modalTitle").textContent = item.narouTitle;
+      document.getElementById("modalSynopsis").textContent = item.synopsis;
+      document.getElementById("realTitle").textContent = item.realTitle;
+      document.getElementById("realMeta").textContent = `${item.author} ／ ${item.publisher}`;
+      document.getElementById("amazonLink").href = buildAmazonUrl(item);
+      document.getElementById("rakutenLink").href = buildRakutenUrl(item);
+      const cleanIsbn = String(item.isbn || "").replace(/[^0-9]/g, "");
+      backdropEl.classList.add("open");
+    }
+
+    document.getElementById("shuffleBtn").onclick = () => {
+      for (let i = currentBooks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentBooks[i], currentBooks[j]] = [currentBooks[j], currentBooks[i]];
+      }
+      renderList();
+    };
+
+    document.getElementById("closeBtn").onclick = () => backdropEl.classList.remove("open");
+    backdropEl.onclick = (e) => {
+      if (e.target === backdropEl) backdropEl.classList.remove("open");
+    };
+
+    document.getElementById("openPolicyBtn").onclick = () => policyBackdropEl.classList.add("open");
+    document.getElementById("closePolicyBtn").onclick = () => policyBackdropEl.classList.remove("open");
+    policyBackdropEl.onclick = (e) => {
+      if (e.target === policyBackdropEl) policyBackdropEl.classList.remove("open");
+    };
+
+    init();
+  </script>
+</body>
+</html>
